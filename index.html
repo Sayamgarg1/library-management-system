@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Library Management System (BST + Linked List + Merge Sort)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f5f5f5;
+    }
+    header {
+      background: #333;
+      color: #fff;
+      padding: 10px 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+    .container {
+      padding: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: 1px solid #333;
+      background: #fff;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .tab-btn.active {
+      background: #333;
+      color: #fff;
+    }
+    .section {
+      display: none;
+      background: #fff;
+      padding: 15px;
+      border-radius: 6px;
+      box-shadow: 0 0 4px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .section.active {
+      display: block;
+    }
+    form {
+      margin-bottom: 15px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      align-items: flex-end;
+    }
+    label {
+      font-size: 13px;
+      font-weight: bold;
+    }
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      box-sizing: border-box;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 13px;
+    }
+    button {
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: none;
+      background: #1976d2;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button.secondary {
+      background: #555;
+    }
+    button.danger {
+      background: #c62828;
+    }
+    button:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      background: #eee;
+    }
+    .message {
+      margin-top: 8px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+    .message.success {
+      color: #2e7d32;
+    }
+    .message.error {
+      color: #c62828;
+    }
+    .small-note {
+      font-size: 11px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Library Management System (Web Version)</h1>
+  </header>
+
+  <div class="container">
+    <div class="small-note">
+      Data is stored in your browser (localStorage).  
+      Structures used: Book BST (by ID), Student Linked List, Merge Sort for sorting books.
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-target="books-section">Books</button>
+      <button class="tab-btn" data-target="students-section">Students</button>
+      <button class="tab-btn" data-target="issue-section">Issue / Return</button>
+      <button class="tab-btn" data-target="issued-section">Issued Records</button>
+    </div>
+
+    <!-- Books Section -->
+    <div id="books-section" class="section active">
+      <h2>Book Management</h2>
+
+      <form id="book-form">
+        <div>
+          <label>Book ID (integer)</label>
+          <input type="number" id="book-id" required>
+        </div>
+        <div>
+          <label>Title</label>
+          <input type="text" id="book-title" required>
+        </div>
+        <div>
+          <label>Author</label>
+          <input type="text" id="book-author" required>
+        </div>
+        <div>
+          <label>Copies (>= 0)</label>
+          <input type="number" id="book-copies" min="0" value="1" required>
+        </div>
+        <div>
+          <button type="submit">Add / Update Book</button>
+        </div>
+      </form>
+
+      <form id="book-search-form">
+        <div>
+          <label>Search Type</label>
+          <select id="book-search-type">
+            <option value="id">By ID</option>
+            <option value="title">By Title (substring)</option>
+          </select>
+        </div>
+        <div>
+          <label>Search Value</label>
+          <input type="text" id="book-search-value" required>
+        </div>
+        <div>
+          <button type="submit" class="secondary">Search</button>
+          <button type="button" id="show-all-books" class="secondary">Show All</button>
+        </div>
+      </form>
+
+      <form id="book-delete-form">
+        <div>
+          <label>Book ID to Delete</label>
+          <input type="number" id="book-delete-id" required>
+        </div>
+        <div>
+          <button type="submit" class="danger">Delete Book</button>
+        </div>
+      </form>
+
+      <div>
+        <label>Sort Books By</label>
+        <select id="book-sort-key">
+          <option value="book_id">ID</option>
+          <option value="title">Title</option>
+          <option value="author">Author</option>
+        </select>
+        <button type="button" id="sort-books-btn" class="secondary">Sort & Display</button>
+      </div>
+
+      <div class="message" id="book-message"></div>
+
+      <table id="books-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Title</th><th>Author</th><th>Copies</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Students Section -->
+    <div id="students-section" class="section">
+      <h2>Student Management</h2>
+      <form id="student-form">
+        <div>
+          <label>Student ID (integer)</label>
+          <input type="number" id="student-id" required>
+        </div>
+        <div>
+          <label>Student Name</label>
+          <input type="text" id="student-name" required>
+        </div>
+        <div>
+          <button type="submit">Add Student</button>
+        </div>
+      </form>
+
+      <button type="button" id="show-students-btn" class="secondary">Display All Students</button>
+
+      <div class="message" id="student-message"></div>
+
+      <table id="students-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Issue / Return Section -->
+    <div id="issue-section" class="section">
+      <h2>Issue / Return Book</h2>
+
+      <h3>Issue Book</h3>
+      <form id="issue-form">
+        <div>
+          <label>Student ID</label>
+          <input type="number" id="issue-student-id" required>
+        </div>
+        <div>
+          <label>Book ID</label>
+          <input type="number" id="issue-book-id" required>
+        </div>
+        <div>
+          <label>Due Days (default 14)</label>
+          <input type="number" id="issue-due-days" min="1" placeholder="14">
+        </div>
+        <div>
+          <button type="submit">Issue Book</button>
+        </div>
+      </form>
+
+      <h3>Return Book</h3>
+      <form id="return-form">
+        <div>
+          <label>Student ID</label>
+          <input type="number" id="return-student-id" required>
+        </div>
+        <div>
+          <label>Book ID</label>
+          <input type="number" id="return-book-id" required>
+        </div>
+        <div>
+          <button type="submit" class="secondary">Return Book</button>
+        </div>
+      </form>
+
+      <div class="message" id="issue-message"></div>
+    </div>
+
+    <!-- Issued Records Section -->
+    <div id="issued-section" class="section">
+      <h2>Issued Records</h2>
+      <button type="button" id="refresh-issued-btn" class="secondary">Refresh Issued Records</button>
+      <div class="message" id="issued-message"></div>
+      <table id="issued-table">
+        <thead>
+          <tr>
+            <th>Student ID</th><th>Book ID</th><th>Due Days</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script>
+    // -----------------------------
+    // Data Structures (JS Version)
+    // -----------------------------
+    class BookNode {
+      constructor(book_id, title, author, copies) {
+        this.book_id = book_id;
+        this.title = title;
+        this.author = author;
+        this.copies = copies;
+        this.left = null;
+        this.right = null;
+      }
+      toDict() {
+        return {
+          book_id: this.book_id,
+          title: this.title,
+          author: this.author,
+          copies: this.copies
+        };
+      }
+    }
+
+    class BookBST {
+      constructor() {
+        this.root = null;
+      }
+
+      insert(book_id, title, author, copies) {
+        const _insert = (node, book_id, title, author, copies) => {
+          if (!node) {
+            return new BookNode(book_id, title, author, copies);
+          }
+          if (book_id < node.book_id) {
+            node.left = _insert(node.left, book_id, title, author, copies);
+          } else if (book_id > node.book_id) {
+            node.right = _insert(node.right, book_id, title, author, copies);
+          } else {
+            // update if same id
+            node.title = title;
+            node.author = author;
+            node.copies = copies;
+          }
+          return node;
+        };
+        this.root = _insert(this.root, book_id, title, author, copies);
+      }
+
+      searchById(book_id) {
+        let node = this.root;
+        while (node) {
+          if (book_id === node.book_id) {
+            return node;
+          } else if (book_id < node.book_id) {
+            node = node.left;
+          } else {
+            node = node.right;
+          }
+        }
+        return null;
+      }
+
+      searchByTitle(titleSubstring) {
+        const results = [];
+        const target = titleSubstring.toLowerCase();
+
+        const _traverse = (node) => {
+          if (!node) return;
+          _traverse(node.left);
+          if (node.title.toLowerCase().includes(target)) {
+            results.push(node);
+          }
+          _traverse(node.right);
+        };
+
+        _traverse(this.root);
+        return results;
+      }
+
+      inorder() {
+        const out = [];
+        const _in = (node) => {
+          if (node) {
+            _in(node.left);
+            out.push(node);
+            _in(node.right);
+          }
+        };
+        _in(this.root);
+        return out;
+      }
+
+      delete(book_id) {
+        const _minValueNode = (n) => {
+          let current = n;
+          while (current && current.left) {
+            current = current.left;
+          }
+          return current;
+        };
+
+        const _delete = (node, key) => {
+          if (!node) return node;
+          if (key < node.book_id) {
+            node.left = _delete(node.left, key);
+          } else if (key > node.book_id) {
+            node.right = _delete(node.right, key);
+          } else {
+            // found node
+            if (!node.left) return node.right;
+            if (!node.right) return node.left;
+            const temp = _minValueNode(node.right);
+            node.book_id = temp.book_id;
+            node.title = temp.title;
+            node.author = temp.author;
+            node.copies = temp.copies;
+            node.right = _delete(node.right, temp.book_id);
+          }
+          return node;
+        };
+
+        this.root = _delete(this.root, book_id);
+      }
+
+      toListOfDicts() {
+        return this.inorder().map(n => n.toDict());
+      }
+
+      loadFromListOfDicts(arr) {
+        this.root = null;
+        for (const b of arr) {
+          this.insert(
+            parseInt(b.book_id),
+            b.title,
+            b.author,
+            parseInt(b.copies)
+          );
+        }
+      }
+    }
+
+    // Student Linked List
+    class StudentNode {
+      constructor(student_id, name) {
+        this.student_id = student_id;
+        this.name = name;
+        this.next = null;
+      }
+      toDict() {
+        return { student_id: this.student_id, name: this.name };
+      }
+    }
+
+    class StudentLinkedList {
+      constructor() {
+        this.head = null;
+      }
+
+      addStudent(student_id, name) {
+        if (this.search(student_id)) {
+          return false; // exists
+        }
+        const newNode = new StudentNode(student_id, name);
+        if (!this.head) {
+          this.head = newNode;
+          return true;
+        }
+        let cur = this.head;
+        while (cur.next) {
+          cur = cur.next;
+        }
+        cur.next = newNode;
+        return true;
+      }
+
+      search(student_id) {
+        let cur = this.head;
+        while (cur) {
+          if (cur.student_id === student_id) return cur;
+          cur = cur.next;
+        }
+        return null;
+      }
+
+      toListOfDicts() {
+        const out = [];
+        let cur = this.head;
+        while (cur) {
+          out.push(cur.toDict());
+          cur = cur.next;
+        }
+        return out;
+      }
+
+      loadFromListOfDicts(arr) {
+        this.head = null;
+        for (const s of arr) {
+          const sid = parseInt(s.student_id);
+          const name = s.name;
+          this.addStudent(sid, name);
+        }
+      }
+    }
+
+    // Merge Sort for Books
+    function mergeSortBooks(bookNodes, key = 'book_id') {
+      if (bookNodes.length <= 1) return bookNodes;
+
+      const mid = Math.floor(bookNodes.length / 2);
+      const left = mergeSortBooks(bookNodes.slice(0, mid), key);
+      const right = mergeSortBooks(bookNodes.slice(mid), key);
+
+      const compare = (a, b) => {
+        if (key === 'book_id') {
+          return a.book_id <= b.book_id;
+        } else if (key === 'title') {
+          return a.title.toLowerCase() <= b.title.toLowerCase();
+        } else if (key === 'author') {
+          return a.author.toLowerCase() <= b.author.toLowerCase();
+        } else {
+          return a.book_id <= b.book_id;
+        }
+      };
+
+      const merged = [];
+      let i = 0, j = 0;
+      while (i < left.length && j < right.length) {
+        if (compare(left[i], right[j])) {
+          merged.push(left[i]);
+          i++;
+        } else {
+          merged.push(right[j]);
+          j++;
+        }
+      }
+      while (i < left.length) {
+        merged.push(left[i++]);
+      }
+      while (j < right.length) {
+        merged.push(right[j++]);
+      }
+      return merged;
+    }
+
+    // -----------------------------
+    // Persistence (localStorage)
+    // -----------------------------
+    function saveJSON(key, data) {
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    function loadJSON(key) {
+      const raw = localStorage.getItem(key);
+      if (!raw) return [];
+      try {
+        return JSON.parse(raw);
+      } catch (e) {
+        console.error("Failed to parse", key, e);
+        return [];
+      }
+    }
+
+    // -----------------------------
+    // Library System (Frontend)
+    // -----------------------------
+    class LibrarySystem {
+      constructor() {
+        this.books = new BookBST();
+        this.students = new StudentLinkedList();
+        this.issued = []; // array of {student_id, book_id, due_days}
+        this.loadData();
+      }
+
+      loadData() {
+        const b = loadJSON("books");
+        const s = loadJSON("students");
+        const issued = loadJSON("issued");
+        if (b && b.length) this.books.loadFromListOfDicts(b);
+        if (s && s.length) this.students.loadFromListOfDicts(s);
+        if (issued && issued.length) this.issued = issued;
+      }
+
+      saveData() {
+        saveJSON("books", this.books.toListOfDicts());
+        saveJSON("students", this.students.toListOfDicts());
+        saveJSON("issued", this.issued);
+      }
+
+      // Book operations
+      addOrUpdateBook(book_id, title, author, copies) {
+        this.books.insert(book_id, title, author, copies);
+        this.saveData();
+      }
+
+      deleteBook(book_id) {
+        for (const rec of this.issued) {
+          if (rec.book_id === book_id) {
+            return { ok: false, msg: "Cannot delete — book is currently issued." };
+          }
+        }
+        const existing = this.books.searchById(book_id);
+        if (!existing) {
+          return { ok: false, msg: "No such book." };
+        }
+        this.books.delete(book_id);
+        this.saveData();
+        return { ok: true, msg: "Book deleted successfully." };
+      }
+
+      searchBookById(book_id) {
+        return this.books.searchById(book_id);
+      }
+
+      searchBookByTitle(sub) {
+        return this.books.searchByTitle(sub);
+      }
+
+      getAllBooks() {
+        return this.books.inorder();
+      }
+
+      getSortedBooks(key) {
+        const nodes = this.books.inorder();
+        if (!nodes.length) return [];
+        return mergeSortBooks(nodes, key);
+      }
+
+      // Student operations
+      addStudent(student_id, name) {
+        const ok = this.students.addStudent(student_id, name);
+        if (!ok) {
+          return { ok: false, msg: "Student with this ID already exists." };
+        }
+        this.saveData();
+        return { ok: true, msg: "Student added." };
+      }
+
+      getAllStudents() {
+        const arr = this.students.toListOfDicts();
+        return arr;
+      }
+
+      // Issue / Return
+      issueBook(student_id, book_id, due_days) {
+        const stud = this.students.search(student_id);
+        if (!stud) {
+          return { ok: false, msg: "Student not found — add student first." };
+        }
+        const book = this.books.searchById(book_id);
+        if (!book) {
+          return { ok: false, msg: "Book not found." };
+        }
+        if (book.copies <= 0) {
+          return { ok: false, msg: "No copies available." };
+        }
+        book.copies -= 1;
+        this.issued.push({
+          student_id,
+          book_id,
+          due_days
+        });
+        this.saveData();
+        return { ok: true, msg: `Issued book ${book_id} to student ${student_id}. Due in ${due_days} days.` };
+      }
+
+      returnBook(student_id, book_id) {
+        let foundIdx = -1;
+        for (let i = 0; i < this.issued.length; i++) {
+          const rec = this.issued[i];
+          if (rec.student_id === student_id && rec.book_id === book_id) {
+            foundIdx = i;
+            break;
+          }
+        }
+        if (foundIdx === -1) {
+          return { ok: false, msg: "No such issued record." };
+        }
+        const book = this.books.searchById(book_id);
+        if (book) book.copies += 1;
+        this.issued.splice(foundIdx, 1);
+        this.saveData();
+        return { ok: true, msg: "Book returned successfully." };
+      }
+
+      getIssuedRecords() {
+        return this.issued;
+      }
+    }
+
+    // -----------------------------
+    // UI Logic
+    // -----------------------------
+    const lib = new LibrarySystem();
+
+    function setMessage(el, msg, type) {
+      el.textContent = msg;
+      el.className = "message " + (type || "");
+    }
+
+    function clearTableBody(tbody) {
+      while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    }
+
+    function renderBooksTable(nodes) {
+      const tbody = document.querySelector("#books-table tbody");
+      clearTableBody(tbody);
+      for (const n of nodes) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${n.book_id}</td>
+          <td>${n.title}</td>
+          <td>${n.author}</td>
+          <td>${n.copies}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderStudentsTable(list) {
+      const tbody = document.querySelector("#students-table tbody");
+      clearTableBody(tbody);
+      for (const s of list) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${s.student_id}</td>
+          <td>${s.name}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderIssuedTable(list) {
+      const tbody = document.querySelector("#issued-table tbody");
+      clearTableBody(tbody);
+      for (const rec of list) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${rec.student_id}</td>
+          <td>${rec.book_id}</td>
+          <td>${rec.due_days}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      // Tabs
+      const tabButtons = document.querySelectorAll(".tab-btn");
+      const sections = document.querySelectorAll(".section");
+
+      tabButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          tabButtons.forEach(b => b.classList.remove("active"));
+          sections.forEach(s => s.classList.remove("active"));
+          btn.classList.add("active");
+          const target = btn.getAttribute("data-target");
+          const sec = document.getElementById(target);
+          if (sec) sec.classList.add("active");
+        });
+      });
+
+      // Initial render
+      renderBooksTable(lib.getAllBooks());
+      renderStudentsTable(lib.getAllStudents());
+      renderIssuedTable(lib.getIssuedRecords());
+
+      // Book form
+      const bookForm = document.getElementById("book-form");
+      const bookMsg = document.getElementById("book-message");
+
+      bookForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const idVal = document.getElementById("book-id").value.trim();
+        const title = document.getElementById("book-title").value.trim();
+        const author = document.getElementById("book-author").value.trim();
+        const copiesVal = document.getElementById("book-copies").value.trim();
+
+        const book_id = parseInt(idVal);
+        const copies = parseInt(copiesVal);
+
+        if (isNaN(book_id)) {
+          setMessage(bookMsg, "Invalid Book ID; must be integer.", "error");
+          return;
+        }
+        if (!title || !author) {
+          setMessage(bookMsg, "Title and Author cannot be empty.", "error");
+          return;
+        }
+        if (isNaN(copies) || copies < 0) {
+          setMessage(bookMsg, "Copies must be a non-negative integer.", "error");
+          return;
+        }
+
+        lib.addOrUpdateBook(book_id, title, author, copies);
+        renderBooksTable(lib.getAllBooks());
+        setMessage(bookMsg, "Book added/updated successfully.", "success");
+        bookForm.reset();
+      });
+
+      // Book search
+      const bookSearchForm = document.getElementById("book-search-form");
+      const showAllBooksBtn = document.getElementById("show-all-books");
+
+      bookSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const typ = document.getElementById("book-search-type").value;
+        const val = document.getElementById("book-search-value").value.trim();
+        if (!val) {
+          setMessage(bookMsg, "Search value cannot be empty.", "error");
+          return;
+        }
+        if (typ === "id") {
+          const id = parseInt(val);
+          if (isNaN(id)) {
+            setMessage(bookMsg, "Invalid ID.", "error");
+            return;
+          }
+          const node = lib.searchBookById(id);
+          if (node) {
+            renderBooksTable([node]);
+            setMessage(bookMsg, "Book found.", "success");
+          } else {
+            renderBooksTable([]);
+            setMessage(bookMsg, "Book not found.", "error");
+          }
+        } else {
+          const results = lib.searchBookByTitle(val);
+          if (results.length) {
+            renderBooksTable(results);
+            setMessage(bookMsg, `Found ${results.length} matching book(s).`, "success");
+          } else {
+            renderBooksTable([]);
+            setMessage(bookMsg, "No matching books.", "error");
+          }
+        }
+      });
+
+      showAllBooksBtn.addEventListener("click", () => {
+        renderBooksTable(lib.getAllBooks());
+        setMessage(bookMsg, "", "");
+      });
+
+      // Book delete
+      const bookDeleteForm = document.getElementById("book-delete-form");
+      bookDeleteForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = document.getElementById("book-delete-id").value.trim();
+        const id = parseInt(val);
+        if (isNaN(id)) {
+          setMessage(bookMsg, "Invalid ID.", "error");
+          return;
+        }
+        const res = lib.deleteBook(id);
+        if (res.ok) {
+          setMessage(bookMsg, res.msg, "success");
+        } else {
+          setMessage(bookMsg, res.msg, "error");
+        }
+        renderBooksTable(lib.getAllBooks());
+      });
+
+      // Book sort
+      const sortBtn = document.getElementById("sort-books-btn");
+      sortBtn.addEventListener("click", () => {
+        const key = document.getElementById("book-sort-key").value;
+        const sorted = lib.getSortedBooks(key);
+        if (!sorted.length) {
+          setMessage(bookMsg, "No books to sort.", "error");
+          renderBooksTable([]);
+          return;
+        }
+        renderBooksTable(sorted);
+        setMessage(bookMsg, `Books sorted by ${key}.`, "success");
+      });
+
+      // Students
+      const studentForm = document.getElementById("student-form");
+      const studentMsg = document.getElementById("student-message");
+      const showStudentsBtn = document.getElementById("show-students-btn");
+
+      studentForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const sidVal = document.getElementById("student-id").value.trim();
+        const name = document.getElementById("student-name").value.trim();
+        const sid = parseInt(sidVal);
+        if (isNaN(sid)) {
+          setMessage(studentMsg, "Invalid Student ID.", "error");
+          return;
+        }
+        if (!name) {
+          setMessage(studentMsg, "Name cannot be empty.", "error");
+          return;
+        }
+        const res = lib.addStudent(sid, name);
+        if (res.ok) {
+          setMessage(studentMsg, res.msg, "success");
+          studentForm.reset();
+          renderStudentsTable(lib.getAllStudents());
+        } else {
+          setMessage(studentMsg, res.msg, "error");
+        }
+      });
+
+      showStudentsBtn.addEventListener("click", () => {
+        renderStudentsTable(lib.getAllStudents());
+        setMessage(studentMsg, "", "");
+      });
+
+      // Issue / Return
+      const issueForm = document.getElementById("issue-form");
+      const returnForm = document.getElementById("return-form");
+      const issueMsg = document.getElementById("issue-message");
+
+      issueForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const sidVal = document.getElementById("issue-student-id").value.trim();
+        const bidVal = document.getElementById("issue-book-id").value.trim();
+        const dueVal = document.getElementById("issue-due-days").value.trim();
+
+        const sid = parseInt(sidVal);
+        const bid = parseInt(bidVal);
+        let due = parseInt(dueVal);
+        if (!dueVal) due = 14;
+        if (isNaN(sid) || isNaN(bid)) {
+          setMessage(issueMsg, "IDs must be integers.", "error");
+          return;
+        }
+        if (isNaN(due) || due <= 0) due = 14;
+
+        const res = lib.issueBook(sid, bid, due);
+        if (res.ok) {
+          setMessage(issueMsg, res.msg, "success");
+          issueForm.reset();
+          renderBooksTable(lib.getAllBooks());
+          renderIssuedTable(lib.getIssuedRecords());
+        } else {
+          setMessage(issueMsg, res.msg, "error");
+        }
+      });
+
+      returnForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const sidVal = document.getElementById("return-student-id").value.trim();
+        const bidVal = document.getElementById("return-book-id").value.trim();
+        const sid = parseInt(sidVal);
+        const bid = parseInt(bidVal);
+        if (isNaN(sid) || isNaN(bid)) {
+          setMessage(issueMsg, "IDs must be integers.", "error");
+          return;
+        }
+        const res = lib.returnBook(sid, bid);
+        if (res.ok) {
+          setMessage(issueMsg, res.msg, "success");
+          returnForm.reset();
+          renderBooksTable(lib.getAllBooks());
+          renderIssuedTable(lib.getIssuedRecords());
+        } else {
+          setMessage(issueMsg, res.msg, "error");
+        }
+      });
+
+      // Issued records
+      const issuedMsg = document.getElementById("issued-message");
+      const refreshIssuedBtn = document.getElementById("refresh-issued-btn");
+      refreshIssuedBtn.addEventListener("click", () => {
+        renderIssuedTable(lib.getIssuedRecords());
+        setMessage(issuedMsg, "Issued records refreshed.", "success");
+      });
+    });
+  </script>
+</body>
+</html>
